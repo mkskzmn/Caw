@@ -93,9 +93,12 @@ const MentionAutocomplete: React.FC<MentionAutocompleteProps> = ({
     })
 
     if (query.length >= 1) {
+      let active = true
+      setIsVisible(false)
       fetch(`/api/users/search/${encodeURIComponent(query)}`)
         .then(res => res.json())
         .then(data => {
+          if (!active) return
           const remote: User[] = data.users || []
           // Dedupe: priority entries win over remote ones (same tokenId).
           const seen = new Set(priorityMatches.map(u => u.tokenId))
@@ -105,12 +108,14 @@ const MentionAutocomplete: React.FC<MentionAutocompleteProps> = ({
           setIsVisible(merged.length > 0)
         })
         .catch(err => {
+          if (!active) return
           console.error('Failed to search users:', err)
           // Even if the remote search fails, show the priority matches.
           setUsers(priorityMatches)
           setSelectedIndex(0)
           setIsVisible(priorityMatches.length > 0)
         })
+      return () => { active = false }
     } else if (priorityMatches.length > 0) {
       // Bare "@" with a populated priority list — show participants.
       setUsers(priorityMatches)
